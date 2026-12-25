@@ -128,15 +128,15 @@ $('openBtn').onclick=async()=>{
  peer.on('open',()=>{status('Room code: '+code+'  — send it to your person and keep this page open.');offerEnter()});
 
 peer.on('connection',c=>{
+ console.log('[Museum] Incoming connection request:',c.peer);
  status('Connection request received! Establishing connection...');
- console.log('[Museum] Incoming connection:',c.peer);
 
  c.on('open',()=>{
-  console.log('[Museum] Guest connection opened!');
+  console.log('[Museum] Guest connection successfully opened!');
  });
 
  c.on('error',e=>{
-  console.error('[Museum] Connection error:',e);
+  console.error('[Museum] Guest connection error:',e);
  });
 
  if(conn&&conn.open){
