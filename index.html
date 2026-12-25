@@ -129,14 +129,68 @@ $('openBtn').onclick=async()=>{
  peer.on('connection',c=>{ if(conn&&conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),500)});return} wire(c) });
  peer.on('error',e=>{status('Connection problem: '+e.type+'. Check your internet and try again.');$('openBtn').disabled=false});
 };
+
 $('joinBtn').onclick=()=>{
- const code=$('code').value.trim().toUpperCase(); if(code.length!==6){status('The code has 6 characters.');return}
- isHost=false;me.name=myName();$('joinBtn').disabled=true;status('Looking for the museum…');
+ const code=$('code').value.trim().toUpperCase();
+ if(code.length!==6){
+  status('The code has 6 characters.');
+  return;
+ }
+
+ isHost=false;
+ me.name=myName();
+ $('joinBtn').disabled=true;
+ status('Connecting to multiplayer server...');
+
  if(peer)peer.destroy();
+
+ let peerTimer=null;
+ let connTimer=null;
+
  peer=new Peer();
- peer.on('open',()=>wire(peer.connect(PRE+code,{reliable:true})));
- peer.on('error',e=>{status(e.type==='peer-unavailable'?'No museum with that code. Is the other page still open?':'Connection problem: '+e.type);$('joinBtn').disabled=false});
+
+ // Timeout if PeerJS cannot connect to its server
+ peerTimer=setTimeout(()=>{
+  status('Cannot reach multiplayer server. Check your internet.');
+  $('joinBtn').disabled=false;
+  if(peer)peer.destroy();
+ },15000);
+
+ peer.on('open',()=>{
+  clearTimeout(peerTimer);
+  status('Server connected. Finding museum...');
+
+  const c=peer.connect(PRE+code,{reliable:true});
+
+  // Timeout if the host cannot be reached
+  connTimer=setTimeout(()=>{
+   status('Could not connect to museum. Check host and network.');
+   $('joinBtn').disabled=false;
+   c.close();
+  },20000);
+
+  c.on('open',()=>{
+   clearTimeout(connTimer);
+  });
+
+  c.on('error',e=>{
+   clearTimeout(connTimer);
+   status('Connection failed: '+(e.type||e.message));
+   $('joinBtn').disabled=false;
+  });
+
+  wire(c);
+ });
+
+ peer.on('error',e=>{
+  clearTimeout(peerTimer);
+  clearTimeout(connTimer);
+
+  status('Server error: '+e.type);
+  $('joinBtn').disabled=false;
+ });
 };
+
 function offerEnter(t){if(t)status(t);if(!started)show($('enter'))}
 
 /* ---------- networking ---------- */
