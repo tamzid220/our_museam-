@@ -126,7 +126,30 @@ $('openBtn').onclick=async()=>{
  status('Opening…');
  peer=new Peer(PRE+code);
  peer.on('open',()=>{status('Room code: '+code+'  — send it to your person and keep this page open.');offerEnter()});
- peer.on('connection',c=>{ if(conn&&conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),500)});return} wire(c) });
+
+peer.on('connection',c=>{
+ status('Connection request received! Establishing connection...');
+ console.log('[Museum] Incoming connection:',c.peer);
+
+ c.on('open',()=>{
+  console.log('[Museum] Guest connection opened!');
+ });
+
+ c.on('error',e=>{
+  console.error('[Museum] Connection error:',e);
+ });
+
+ if(conn&&conn.open){
+  c.on('open',()=>{
+   c.send({t:'full'});
+   setTimeout(()=>c.close(),500);
+  });
+  return;
+ }
+
+ wire(c);
+});
+
  peer.on('error',e=>{status('Connection problem: '+e.type+'. Check your internet and try again.');$('openBtn').disabled=false});
 };
 
